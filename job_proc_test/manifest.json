@@ -1,0 +1,10 @@
+{
+    "status": "completed",
+    "chunks": {
+        "0": "completed",
+        "1": "completed",
+        "2": "completed"
+    },
+    "total_chunks": 3,
+    "completed_chunks": 3
+}

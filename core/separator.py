@@ -1,0 +1,26 @@
+import abc
+import typing as t
+from pathlib import Path
+
+class BaseSeparator(abc.ABC):
+    """
+    Abstract base class for audio separation models.
+    """
+
+    def __init__(self, model_name: str = "htdemucs"):
+        self.model_name = model_name
+
+    @abc.abstractmethod
+    def separate(self, audio_file: Path, output_dir: Path) -> t.Dict[str, Path]:
+        """
+        Process the audio file and extract stems.
+
+        Args:
+            audio_file (Path): Path to the input audio file.
+            output_dir (Path): Path where the separated stems should be saved.
+
+        Returns:
+            Dict[str, Path]: A dictionary mapping stem names (e.g. 'vocals', 'drums')
+            to the paths of the extracted audio files.
+        """
+        pass

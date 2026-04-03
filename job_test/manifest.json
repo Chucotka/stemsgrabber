@@ -1,0 +1,10 @@
+{
+    "status": "initialized",
+    "chunks": {
+        "0": "pending",
+        "1": "pending",
+        "2": "pending"
+    },
+    "total_chunks": 3,
+    "completed_chunks": 0
+}

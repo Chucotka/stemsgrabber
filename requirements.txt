@@ -1,0 +1,11 @@
+torch
+torchaudio
+demucs
+fastapi
+uvicorn
+pydub
+soundfile
+pydantic
+python-multipart
+aiofiles
+tqdm
