@@ -3,6 +3,9 @@ from pathlib import Path
 import typing as t
 
 from core.separator import BaseSeparator
+import threading
+import queue
+
 from core.job_manager import JobManager
 from core.chunker import create_chunks
 from core.media_extractor import extract_audio
@@ -14,7 +17,7 @@ class AudioProcessor:
     def __init__(
         self,
         separator: BaseSeparator,
-        chunk_duration_sec: int = 300, # 5 min chunks
+        chunk_duration_sec: int = 600, # 10 min chunks default (optimal for M1 Max Pro unified memory)
         overlap_sec: int = 2
     ):
         self.separator = separator
@@ -53,20 +56,45 @@ class AudioProcessor:
         )
 
         job_manager.set_status("processing")
-        processed_chunks_dirs = []
-        for i in range(total_chunks):
-            chunk_file = chunks_dir / f"chunk_{i}.wav"
-            out_chunk_dir = work_dir / f"processed_{i}"
-            processed_chunks_dirs.append(out_chunk_dir)
+        processed_chunks_dirs = [work_dir / f"processed_{i}" for i in range(total_chunks)]
 
-            if job_manager.is_chunk_complete(i):
-                logger.info(f"Chunk {i} already processed, skipping.")
-                continue
+        # Implement async chunk processing using a queue.
+        # Since reading from disk (I/O) is slow, we'll use a thread to preload the next chunk into memory
+        # while the GPU processes the current one.
 
-            logger.info(f"Processing chunk {i}/{total_chunks-1}...")
-            # Use separator
-            self.separator.separate(chunk_file, out_chunk_dir)
+        def preloader_thread(q: queue.Queue, chunks: int):
+            for j in range(chunks):
+                if job_manager.is_chunk_complete(j):
+                    continue
+                chunk_file = chunks_dir / f"chunk_{j}.wav"
+                # Load audio data using CPU into memory
+                try:
+                    data = self.separator.preload(chunk_file)
+                    q.put((j, data))
+                except Exception as e:
+                    logger.error(f"Error preloading chunk {j}: {e}")
+                    q.put((j, None))
+            q.put(None) # EOF marker
+
+        data_queue = queue.Queue(maxsize=1) # Only preload 1 chunk ahead to save memory
+        t = threading.Thread(target=preloader_thread, args=(data_queue, total_chunks))
+        t.start()
+
+        while True:
+            item = data_queue.get()
+            if item is None:
+                break
+
+            i, preloaded_data = item
+            if preloaded_data is None:
+                continue # Failed to load
+
+            out_chunk_dir = processed_chunks_dirs[i]
+            logger.info(f"Processing chunk {i}/{total_chunks-1} on GPU/MPS...")
+            self.separator.separate_tensor(preloaded_data, out_chunk_dir)
             job_manager.mark_chunk_complete(i)
+
+        t.join()
 
         job_manager.set_status("stitching")
         # Demucs default stems

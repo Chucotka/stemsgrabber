@@ -1,6 +1,6 @@
-torch
-torchaudio
-demucs
+torch>=2.1.0
+torchaudio>=2.1.0
+demucs>=4.0.0
 fastapi
 uvicorn
 pydub
@@ -9,3 +9,5 @@ pydantic
 python-multipart
 aiofiles
 tqdm
+uvloop
+psutil

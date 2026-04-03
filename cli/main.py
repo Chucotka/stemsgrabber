@@ -71,13 +71,19 @@ def main():
     parser.add_argument("--server", action="store_true", help="Launch FastAPI server instead of CLI processing")
     parser.add_argument("--port", type=int, default=8000, help="Server port (default: 8000)")
 
+    # Benchmark mode argument
+    parser.add_argument("--benchmark", action="store_true", help="Run a hardware performance benchmark (60s audio)")
+
     args = parser.parse_args()
 
-    if args.server:
+    if args.benchmark:
+        from cli.benchmark import run_benchmark
+        run_benchmark()
+    elif args.server:
         import uvicorn
-        from api.main import app
-        logger.info(f"Starting server on port {args.port}...")
-        uvicorn.run(app, host="0.0.0.0", port=args.port)
+        logger.info(f"Starting server on port {args.port} with optimized workers and uvloop...")
+        # Since uvicorn.run with workers > 1 requires an import string instead of the app object:
+        uvicorn.run("api.main:app", host="0.0.0.0", port=args.port, workers=2, loop="uvloop")
     else:
         if not args.input:
             parser.error("The 'input' argument is required unless running in --server mode.")

@@ -24,3 +24,16 @@ class BaseSeparator(abc.ABC):
             to the paths of the extracted audio files.
         """
         pass
+
+    def preload(self, audio_file: Path) -> t.Any:
+        """
+        Optional: Preload audio file into memory/tensor.
+        Returns the preloaded data, which can then be passed to separate() if supported.
+        """
+        pass
+
+    def separate_tensor(self, preloaded_data: t.Any, output_dir: Path) -> t.Dict[str, Path]:
+        """
+        Optional: Process already-loaded tensor.
+        """
+        pass
